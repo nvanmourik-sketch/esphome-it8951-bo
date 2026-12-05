@@ -10,3 +10,9 @@ Step 1: the unchanged ESPHome 2026.11.2 driver, with one extra line in the boot 
 
 Upstream: https://github.com/esphome/esphome/tree/2026.11.2/esphome/components/it8951
 (license as upstream: ESPHome's C++ runtime code is GPLv3, its Python code MIT).
+
+Step 2: drive the refresh the way the reference drivers do. Wait until the controller has
+finished the previous refresh before loading a new picture; give the LUT-idle poll a 30 s
+timeout instead of looping forever, and log how long each wait took; raise the busy
+timeout from 5 s to 30 s; and send the E1003 Seeed's refresh command, DPY_AREA (0x0034),
+which the 5 s timeout used to cut off mid-waveform.

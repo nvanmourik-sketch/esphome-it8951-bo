@@ -443,6 +443,11 @@ void IT8951Display::enqueue_update_transfer_() {
     this->enqueue_(OpType::DELAY_MS, 10);  // clocks settle after SYS_RUN
     this->asleep_ = false;
   }
+  // B&O step 2: wait until the controller has finished driving the previous refresh before
+  // loading a new picture into its image buffer -- as Seeed's own code, Zephyr and tesserae do.
+  // ESPHome's driver only waited before the display command, so a new frame could be written
+  // into the buffer while the previous waveform was still running.
+  this->enqueue_lut_idle_poll_();
   this->transfer_row_ = 0;
   // Open a single LD_IMG_AREA load for the whole region. XFER_ROWS streams into
   // it across as many time-sliced passes as needed and emits the one matching
@@ -685,7 +690,27 @@ void IT8951Display::op_dpy_buf_args_() {
 void IT8951Display::op_check_lut_idle_() {
   ESP_LOGV(TAG, "Checking LUT idle, read_result_=0x%04X", this->read_result_);
   // read_result_ holds LUTAFSR value from the preceding READ_WORD op.
-  if (this->read_result_ != 0) {
+  const uint32_t now = millis();
+  if (this->read_result_ == 0) {
+    // B&O step 2: say how long the controller was still busy, so refresh times are visible
+    // in the normal log.
+    if (this->lut_wait_start_ != 0) {
+      ESP_LOGD(TAG, "LUT idle after waiting %" PRIu32 " ms (phase %u)", now - this->lut_wait_start_,
+               static_cast<unsigned>(this->phase_));
+      this->lut_wait_start_ = 0;
+    }
+    return;
+  }
+  if (this->lut_wait_start_ == 0)
+    this->lut_wait_start_ = now;
+  if (now - this->lut_wait_start_ > LUT_IDLE_TIMEOUT_MS) {
+    // B&O step 2: never spin forever; ESPHome's poll had no timeout (a silent hang).
+    ESP_LOGW(TAG, "LUT still busy after %" PRIu32 " ms (LUTAFSR=0x%04X), going on", now - this->lut_wait_start_,
+             this->read_result_);
+    this->lut_wait_start_ = 0;
+    return;
+  }
+  {
     // LUT still busy — re-enqueue the full read sequence after a short delay.
     this->prepend_(OpType::CHECK_LUT_IDLE, 0, 0);
     this->prepend_(OpType::READ_WORD, 0, 0);
@@ -1085,7 +1110,7 @@ void IT8951Display::set_gray_pixel_(uint16_t x, uint16_t y, uint8_t nibble) cons
 
 void IT8951Display::dump_config() {
   LOG_DISPLAY("", "IT8951 E-Paper", this);
-  ESP_LOGCONFIG(TAG, "  Driver: B&O copy, step 1 (unchanged ESPHome 2026.11.2)");
+  ESP_LOGCONFIG(TAG, "  Driver: B&O copy, step 2 (waits for refreshes, DPY_AREA 0x0034)");
   char force_temperature[24];
   if (this->force_temperature_set_) {
     snprintf(force_temperature, sizeof(force_temperature), "%d °C", this->force_temperature_);

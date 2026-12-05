@@ -281,7 +281,14 @@ class IT8951Display : public Display,
   void recover_();
 
   // --- State ---
-  static constexpr uint32_t BUSY_TIMEOUT_MS = 5000;
+  // B&O step 2: 30 s, not 5 s. With DPY_AREA (0x0034) the E1003's controller holds HW_RDY low
+  // through the whole refresh, and the timeout counts from the start of the phase; 5 s reset
+  // the controller in the middle of the waveform. 30 s still catches a controller that is
+  // really stuck.
+  static constexpr uint32_t BUSY_TIMEOUT_MS = 30000;
+  // B&O step 2: the LUT-idle poll gives up after this long instead of looping forever.
+  static constexpr uint32_t LUT_IDLE_TIMEOUT_MS = 30000;
+  uint32_t lut_wait_start_{0};
 
   StaticOpQueue<Op, OP_QUEUE_SIZE> queue_;
   Phase phase_{Phase::IDLE};

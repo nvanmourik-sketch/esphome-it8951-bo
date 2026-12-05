@@ -160,6 +160,10 @@ IT8951Model(
     sleep_when_done=False,
     data_rate=20_000_000,
     mirror_x=True,
+    # B&O step 2: DPY_AREA (0x0034), the command Seeed's own library, Zephyr and tesserae
+    # send this panel (and what the driver's own comment says the E1003 needs). Usable now that
+    # the driver waits for the refresh instead of resetting the controller after 5 s.
+    use_legacy_dpy_area=True,
 )
 
 IT8951Model(
