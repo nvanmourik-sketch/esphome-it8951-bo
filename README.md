@@ -16,3 +16,7 @@ finished the previous refresh before loading a new picture; give the LUT-idle po
 timeout instead of looping forever, and log how long each wait took; raise the busy
 timeout from 5 s to 30 s; and send the E1003 Seeed's refresh command, DPY_AREA (0x0034),
 which the 5 s timeout used to cut off mid-waveform.
+
+Step 3: back to DPY_BUF_AREA (0x0037). With DPY_AREA (0x0034) the controller held HW_RDY low
+for the full 30 s after the command word, before its arguments, until the driver reset it:
+on this unit that command hangs the controller. Everything else from step 2 stays.

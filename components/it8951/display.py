@@ -160,10 +160,10 @@ IT8951Model(
     sleep_when_done=False,
     data_rate=20_000_000,
     mirror_x=True,
-    # B&O step 2: DPY_AREA (0x0034), the command Seeed's own library, Zephyr and tesserae
-    # send this panel (and what the driver's own comment says the E1003 needs). Usable now that
-    # the driver waits for the refresh instead of resetting the controller after 5 s.
-    use_legacy_dpy_area=True,
+    # B&O step 3: NOT DPY_AREA (0x0034). Step 2 sent it with a 30 s busy allowance and the
+    # controller held HW_RDY low for the whole 30 s after the command word, before its
+    # arguments, until the driver reset it (log, 5 Dec 2026 15:28): on this unit 0x0034 hangs
+    # the controller, it is not a slow refresh. DPY_BUF_AREA (0x0037), ESPHome's default, works.
 )
 
 IT8951Model(

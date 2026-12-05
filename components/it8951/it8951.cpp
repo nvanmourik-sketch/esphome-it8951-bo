@@ -1110,7 +1110,7 @@ void IT8951Display::set_gray_pixel_(uint16_t x, uint16_t y, uint8_t nibble) cons
 
 void IT8951Display::dump_config() {
   LOG_DISPLAY("", "IT8951 E-Paper", this);
-  ESP_LOGCONFIG(TAG, "  Driver: B&O copy, step 2 (waits for refreshes, DPY_AREA 0x0034)");
+  ESP_LOGCONFIG(TAG, "  Driver: B&O copy, step 3 (waits for refreshes, DPY_BUF_AREA 0x0037)");
   char force_temperature[24];
   if (this->force_temperature_set_) {
     snprintf(force_temperature, sizeof(force_temperature), "%d °C", this->force_temperature_);
